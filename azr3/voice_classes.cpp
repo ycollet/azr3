@@ -116,6 +116,9 @@ voice::voice() {
 void voice::set_samplerate(float samplerate) {
   this->samplerate = samplerate;
   clicklp.set_samplerate(samplerate);
+  // Cache release coefficient: pow(.90197, 44100/samplerate).
+  // voicecalc() uses this on every note-on instead of calling pow() each time.
+  m_adsr_release_base = (float)pow(.90197, 44100.0 / samplerate);
 }
 
 void voice::voicecalc() {
@@ -133,7 +136,7 @@ void voice::voicecalc() {
   if (sustain > 0)
     adsr_release = (.0001f + .0005f * (1 - sustain)) / scaler;
   else
-    adsr_release = pow(.90197, 1.0 / scaler);
+    adsr_release = m_adsr_release_base; // precomputed in set_samplerate(); avoids pow() per note-on
 
   adsr_fast_release = .03f / scaler;
 	

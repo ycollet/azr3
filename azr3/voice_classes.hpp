@@ -110,6 +110,9 @@ class voice {
   float	adsr_sustain;
   float	adsr_release;
   float	adsr_fast_release;
+  // Cached result of pow(.90197, 44100/samplerate); computed once in set_samplerate()
+  // so voicecalc() avoids a pow() call on every note-on.
+  float	m_adsr_release_base = 0.0f;
   float	sustain;
   float	VCA;				// VCA-Faktor. Wird durch attack und release beeinflu�t
   int		vca_phase;			// 1:Attack 2:Release

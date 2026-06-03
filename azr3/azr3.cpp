@@ -29,8 +29,29 @@
 
 #include "azr3.hpp"
 
+// On x86/x86-64, pull in the SSE intrinsic for flush-to-zero mode.
+#if defined(__x86_64__) || defined(__i386__)
+#include <xmmintrin.h>
+#endif
+
 
 using namespace std;
+
+// 6th-order Taylor approximation of cos(x) around 0, valid for |x| ≤ ~1.8.
+// Replaces std::cosf() in the per-sample phaser loop (~8800 calls/sec).
+static inline float fast_cos(float x) {
+  const float x2 = x * x;
+  return 1.0f + x2 * (-0.5f + x2 * (1.0f/24.0f + x2 * (-1.0f/720.0f)));
+}
+
+// Precomputed integer powers of the 12th-root-of-2 (one semitone) for 0–12 semitones.
+// Avoids std::pow() on every pitch-bend MIDI event.
+static const float k_semitone_table[13] = {
+  1.0f,         1.059463094f, 1.122462048f, 1.189207115f,
+  1.259921050f, 1.334839972f, 1.414213562f, 1.498307077f,
+  1.587401052f, 1.681792831f, 1.781797436f, 1.887748625f,
+  2.0f
+};
 
 
 AZR3::AZR3(double rate)
@@ -166,6 +187,12 @@ void AZR3::activate() {
   
   // m_qsem is initialised to 1 via in-class initialiser in azr3.hpp
   pthread_create(&m_worker, 0, &AZR3::worker_function, this);
+
+  // Enable flush-to-zero so the x86 FPU zeroes denormals in hardware,
+  // removing the per-sample branch overhead of every DENORMALIZE() call.
+#if defined(__x86_64__) || defined(__i386__)
+  _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
+#endif
 }
 
 
@@ -354,7 +381,14 @@ void AZR3::run(uint32_t sampleFrames) {
       ++samplecount;
       if(samplecount > 10000)
 	samplecount = 0;
-      
+
+      // Compute period-tick flags once per sample from a single % 10 + % 100,
+      // replacing 7 separate modulo operations scattered across the loop body.
+      int  sc10  = samplecount % 10;
+      bool tick5   = (sc10 == 0 || sc10 == 5);
+      bool tick10  = (sc10 == 0);
+      bool tick100 = (samplecount % 100 == 0);
+
       // if n_pedalspeed is on, use the hold pedal for speed
       if (*p(n_pedalspeed) >= 0.5)
 	fastmode = pedal;
@@ -365,7 +399,7 @@ void AZR3::run(uint32_t sampleFrames) {
       float mono = p_mono[2];
       
       // smoothing of vibrato switch 1
-      if (vibchanged1 && samplecount % 10 == 0) {
+      if (vibchanged1 && tick10) {
 	if(*p(n_1_vibrato) == 1) {
 	  vmix1 += 0.01f;
 	  if (vmix1 >= *p(n_1_vmix))
@@ -379,7 +413,7 @@ void AZR3::run(uint32_t sampleFrames) {
       }
       
       // smoothing of vibrato switch 2
-      if(vibchanged2 && samplecount % 10 == 0) {
+      if(vibchanged2 && tick10) {
 	if(*p(n_2_vibrato) == 1) {
 	  vmix2 += 0.01f;
 	  if (vmix2 >= *p(n_2_vmix))
@@ -393,7 +427,7 @@ void AZR3::run(uint32_t sampleFrames) {
       }
       
       // smoothing of OD switch
-      if(odchanged && samplecount % 10 == 0) {
+      if(odchanged && tick10) {
 	if(*p(n_mrvalve) > 0.5) {
 	  odmix += 0.05f;
 	  if (odmix >= *p(n_mix))
@@ -415,7 +449,7 @@ void AZR3::run(uint32_t sampleFrames) {
       
       // Vibrato 1
       if(*p(n_1_vibrato) == 1 || vibchanged1) {
-	if(samplecount % 5 == 0) {
+	if(tick5) {
 	  viblfo = vlfo.clock();
 	  lfo_calced = true;
 	  vdelay1.set_delay(viblfo * 2 * *p(n_1_vstrength));
@@ -425,7 +459,7 @@ void AZR3::run(uint32_t sampleFrames) {
       
       // Vibrato 2
       if(*p(n_2_vibrato) == 1 || vibchanged2) {
-	if(samplecount % 5 == 0) {
+	if(tick5) {
 	  if(!lfo_calced)
 	    viblfo = vlfo.clock();
 	  vdelay2.set_delay(viblfo * 2 * *p(n_2_vstrength));
@@ -495,7 +529,7 @@ void AZR3::run(uint32_t sampleFrames) {
       */
       
       if (*p(n_speakers) > 0.5) {
-	if (samplecount % 100 == 0) {
+	if (tick100) {
 	  if (fastmode) {
 	    if (lspeed < lfast)
 	      lspeed += lbelt_up;
@@ -573,7 +607,7 @@ void AZR3::run(uint32_t sampleFrames) {
 	float upper_damp = damp.lp();
 	
 	// do lfo stuff
-	if(samplecount % 5 == 0) {
+	if(tick5) {
 	  lfo_d_out = lfo1.clock();
 	  lfo_d_nout = 1 - lfo_d_out;
 	  
@@ -588,8 +622,9 @@ void AZR3::run(uint32_t sampleFrames) {
 	  // phase shifting lines
 	  // (do you remember? A light bulb and some LDRs...
 	  //  DSPing is so much nicer than soldering...)
-	  float lfo_phaser1 = (1 - cosf(lfo_d_out * 1.8f) + 1) * 0.054f;
-	  float lfo_phaser2 = (1 - cosf(lfo_d_nout * 1.8f) + 1) * .054f;
+	  // fast_cos() polynomial replaces cosf() here; called ~8800 times/sec per channel.
+	  float lfo_phaser1 = (1 - fast_cos(lfo_d_out * 1.8f) + 1) * 0.054f;
+	  float lfo_phaser2 = (1 - fast_cos(lfo_d_nout * 1.8f) + 1) * .054f;
 	  for(x = 0; x < 4; x++) {
 	    allpass_r[x].set_delay(lfo_phaser1);
 	    allpass_l[x].set_delay(lfo_phaser2);
@@ -780,14 +815,16 @@ void AZR3::run(uint32_t sampleFrames) {
 	  case evt_pitch: {
 	    float bender = *p(n_bender);
 	    float pitch = (float)(evt[2] * 128 + evt[1]);
+	    // k_semitone_table replaces pow() on every pitch-bend event;
+	    // int(12*bender) is always 0-12 so a 13-entry lookup suffices.
+	    int semi = std::min(12, std::max(0, int(12 * bender)));
 	    if (pitch > 8192 + 600) {
 	      float p = pitch / 8192 - 1;
-	      pitch = p * (float)pow(1.059463094359, int(12 * bender)) + 1 - p;
+	      pitch = p * k_semitone_table[semi] + 1 - p;
 	    }
 	    else if(pitch < 8192 - 600) {
 	      float p = (8192 - pitch) / 8192;
-	      pitch = 1 / (p * (float)pow(1.059463094359, 
-					  int(12 * bender)) + 1 - p);
+	      pitch = 1 / (p * k_semitone_table[semi] + 1 - p);
 	    }
 	    else
 	      pitch = 1;
