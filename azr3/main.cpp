@@ -33,6 +33,20 @@
 using namespace std;
 
 
+static string user_presets_path() {
+  string config_dir;
+  if (const char* xdg = getenv("XDG_CONFIG_HOME"))
+    config_dir = xdg;
+  else if (const char* home = getenv("HOME"))
+    config_dir = string(home) + "/.config";
+  else
+    return {};
+  string app_dir = config_dir + "/azr3-jack";
+  mkdir(app_dir.c_str(), 0755);
+  return app_dir + "/presets";
+}
+
+
 Main::Main(int& argc, char**& argv) : m_ok(false) {
 
   // parse arguments
@@ -93,10 +107,21 @@ Main::Main(int& argc, char**& argv) : m_ok(false) {
 
   // load presets
   load_presets(DATADIR "/presets");
-  if (const char* home = getenv("HOME")) {
-    char buf[512];
-    snprintf(buf, sizeof(buf), "%s/.azr3_jack_presets", home);
-    load_presets(buf);
+  {
+    string user_path = user_presets_path();
+    if (!user_path.empty()) {
+      // one-time migration: copy $HOME/.azr3_jack_presets if the XDG file doesn't exist yet
+      if (const char* home = getenv("HOME")) {
+        string old_path = string(home) + "/.azr3_jack_presets";
+        struct stat old_st, new_st;
+        if (stat(old_path.c_str(), &old_st) == 0 && stat(user_path.c_str(), &new_st) != 0) {
+          ifstream src(old_path, ios::binary);
+          ofstream dst(user_path, ios::binary);
+          dst << src.rdbuf();
+        }
+      }
+      load_presets(user_path.c_str());
+    }
   }
 
   // initialise JACK client
@@ -264,11 +289,9 @@ void Main::gui_save_preset(unsigned char number, const string& name) {
     m_gui->add_program(number, name.c_str());
     m_gui->set_program(number);
     m_program = number;
-    if (const char* home = getenv("HOME")) {
-      char buf[512];
-      snprintf(buf, sizeof(buf), "%s/.azr3_jack_presets", home);
-      write_presets(buf);
-    }
+    string user_path = user_presets_path();
+    if (!user_path.empty())
+      write_presets(user_path.c_str());
   }
 }
 
