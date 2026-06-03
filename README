@@ -1,19 +1,52 @@
-This is an JACK port of AZR-3, originally a VST plugin written by 
-Rumpelrausch Täips. It is a tonewheel organ with drawbars, distortion and 
-rotating speakers. It's all licensed under the GNU GPL version 2, see the file 
-COPYING.
+This is a JACK port of AZR-3, originally a VST plugin written by
+Rumpelrausch Täips. It is a tonewheel organ with drawbars, distortion and
+rotating speakers. It's all licensed under the GNU GPL version 2, see the
+file COPYING.
 
-To install, run 
- 
- ./configure
 
-and then 
+Dependencies
+------------
 
- make
+  - JACK audio connection kit
+  - gtkmm-4.0 (GTK4 C++ bindings)
+  - CMake 3.14 or later
 
-and finally, as root
 
- make install
+Building
+--------
 
-You can change the behaviour of the program using program options, run the
+Configure and build in a "build" subdirectory:
+
+  cmake -B build
+  cmake --build build
+
+To run directly from the build tree without installing:
+
+  cmake -B build -DAZR3_DATADIR=/path/to/azr3-jack/azr3
+  cmake --build build
+  ./build/azr3
+
+The AZR3_DATADIR option tells the binary where to find images and presets.
+When omitted it defaults to the installation prefix, which is correct for
+installed builds.
+
+
+Installing
+----------
+
+  cmake -B build
+  cmake --build build
+  sudo cmake --install build
+
+The default install prefix is /usr/local. To change it:
+
+  cmake -B build -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build build
+  sudo cmake --install build
+
+
+Usage
+-----
+
+You can change the behaviour of the program using program options; run the
 program with the command line argument "--help" to read more.
