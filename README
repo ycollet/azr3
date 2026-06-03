@@ -9,6 +9,7 @@ Dependencies
 
   - JACK audio connection kit
   - gtkmm-4.0 (GTK4 C++ bindings)
+  - liblo (OSC library, required for NSM support)
   - CMake 3.14 or later
 
 
@@ -43,6 +44,23 @@ The default install prefix is /usr/local. To change it:
   cmake -B build -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build build
   sudo cmake --install build
+
+
+Session Management (NSM)
+------------------------
+
+AZR-3 supports the Non Session Manager (NSM) protocol. When launched by
+a session manager such as Ray Session or Non Session Manager, it detects
+the NSM_URL environment variable and announces itself automatically.
+
+Under NSM:
+  - On session open, presets are loaded from the session directory.
+  - On session save, the current preset bank is written to the session
+    directory. The session manager triggers this; no manual action is
+    needed.
+
+To use NSM, simply add AZR-3 to a session from within your session
+manager. It does not need any special command-line arguments.
 
 
 Usage
