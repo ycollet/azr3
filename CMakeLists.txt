@@ -29,6 +29,7 @@ include(GNUInstallDirs)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTKMM REQUIRED IMPORTED_TARGET gtkmm-4.0)
 pkg_check_modules(JACK  REQUIRED IMPORTED_TARGET jack>=0.103.0)
+pkg_check_modules(LIBLO REQUIRED IMPORTED_TARGET liblo)
 
 set(SOURCES
     azr3/main.cpp
@@ -71,6 +72,7 @@ target_compile_definitions(azr3 PRIVATE
 target_link_libraries(azr3 PRIVATE
     PkgConfig::GTKMM
     PkgConfig::JACK
+    PkgConfig::LIBLO
     pthread
 )
 

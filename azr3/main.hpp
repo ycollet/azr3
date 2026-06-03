@@ -23,6 +23,7 @@
 
 #include <jack/jack.h>
 #include <gtkmm.h>
+#include <lo/lo.h>
 #include <pthread.h>
 
 #include "semaphore.hpp"
@@ -43,6 +44,7 @@ struct Preset {
 struct Main {
 
   Main(int& argc, char**& argv);
+  ~Main();
 
   int run(int argc, char** argv);
 
@@ -66,6 +68,15 @@ protected:
 
   int process(jack_nframes_t nframes);
 
+  // NSM session management
+  void nsm_announce(const char* exe);
+  void nsm_poll();
+  void nsm_open(const std::string& path);
+  void nsm_save();
+
+  static int lo_reply_handler(const char*, const char*, lo_arg**, int, lo_message, void*);
+  static int lo_open_handler(const char*, const char*, lo_arg**, int, lo_message, void*);
+  static int lo_save_handler(const char*, const char*, lo_arg**, int, lo_message, void*);
 
   static int static_process(jack_nframes_t frames, void* arg);
 
@@ -90,5 +101,14 @@ protected:
 
   Glib::RefPtr<Gtk::Application> m_app;
   Gtk::Window* m_win;
+
+  // NSM session management
+  lo_server  m_nsm_server{nullptr};
+  lo_address m_nsm_addr{nullptr};
+  std::string m_nsm_path;
+  bool m_nsm_active{false};
+  bool m_nsm_open_pending{false};
+  bool m_nsm_save_pending{false};
+  std::string m_nsm_pending_path;
 
 };

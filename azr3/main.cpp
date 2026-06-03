@@ -24,6 +24,8 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "main.hpp"
 #include "optionparser.hpp"
@@ -153,6 +155,19 @@ Main::Main(int& argc, char**& argv) : m_ok(false) {
   m_win->set_child(*m_gui);
 
   m_ok = true;
+
+  // NSM session management: announce if running under a session manager
+  const char* nsm_url = getenv("NSM_URL");
+  if (nsm_url) {
+    m_nsm_server = lo_server_new(nullptr, nullptr);
+    m_nsm_addr   = lo_address_new_from_url(nsm_url);
+    if (m_nsm_server && m_nsm_addr) {
+      lo_server_add_method(m_nsm_server, "/reply",            nullptr, lo_reply_handler, this);
+      lo_server_add_method(m_nsm_server, "/nsm/client/open", "sss",   lo_open_handler,  this);
+      lo_server_add_method(m_nsm_server, "/nsm/client/save", "",      lo_save_handler,  this);
+      nsm_announce(argv[0]);
+    }
+  }
 }
 
 
@@ -269,6 +284,9 @@ bool Main::engine_changed_control(uint32_t index, float value) {
 
 
 void Main::check_changes() {
+  if (m_nsm_server)
+    nsm_poll();
+
   static float tmp[63];
   if (m_engine_changed.try_wait()) {
     while (m_engine_changed.try_wait());
@@ -324,6 +342,92 @@ int Main::static_process(jack_nframes_t frames, void* arg) {
   return static_cast<Main*>(arg)->process(frames);
 }
 
+
+Main::~Main() {
+  if (m_nsm_server) lo_server_free(m_nsm_server);
+  if (m_nsm_addr)   lo_address_free(m_nsm_addr);
+}
+
+
+void Main::nsm_announce(const char* exe) {
+  lo_send_from(m_nsm_addr, m_nsm_server, LO_TT_IMMEDIATE,
+               "/nsm/server/announce", "sssiii",
+               "AZR-3", "", exe, 1, 2, (int)getpid());
+}
+
+
+int Main::lo_reply_handler(const char* /*path*/, const char* /*types*/,
+                            lo_arg** argv, int argc,
+                            lo_message /*msg*/, void* data) {
+  Main* m = static_cast<Main*>(data);
+  if (argc > 0 && strcmp(&argv[0]->s, "/nsm/server/announce") == 0)
+    m->m_nsm_active = true;
+  return 0;
+}
+
+
+int Main::lo_open_handler(const char* /*path*/, const char* /*types*/,
+                           lo_arg** argv, int /*argc*/,
+                           lo_message /*msg*/, void* data) {
+  Main* m = static_cast<Main*>(data);
+  m->m_nsm_pending_path = &argv[0]->s;
+  m->m_nsm_open_pending = true;
+  return 0;
+}
+
+
+int Main::lo_save_handler(const char* /*path*/, const char* /*types*/,
+                           lo_arg** /*argv*/, int /*argc*/,
+                           lo_message /*msg*/, void* data) {
+  static_cast<Main*>(data)->m_nsm_save_pending = true;
+  return 0;
+}
+
+
+void Main::nsm_open(const std::string& path) {
+  m_nsm_path = path;
+  mkdir(path.c_str(), 0755);
+
+  for (int i = 0; i < 128; ++i)
+    m_presets[i] = Preset();
+  load_presets((path + "/presets").c_str());
+
+  m_gui->clear_programs();
+  for (int i = 0; i < 128; ++i) {
+    if (!m_presets[i].empty)
+      m_gui->add_program(i, m_presets[i].name.c_str());
+  }
+  for (int i = 0; i < 128; ++i) {
+    if (!m_presets[i].empty) {
+      gui_set_preset(i);
+      break;
+    }
+  }
+
+  lo_send_from(m_nsm_addr, m_nsm_server, LO_TT_IMMEDIATE,
+               "/reply", "ss", "/nsm/client/open", "session opened");
+}
+
+
+void Main::nsm_save() {
+  if (!m_nsm_path.empty())
+    write_presets((m_nsm_path + "/presets").c_str());
+  lo_send_from(m_nsm_addr, m_nsm_server, LO_TT_IMMEDIATE,
+               "/reply", "ss", "/nsm/client/save", "state saved");
+}
+
+
+void Main::nsm_poll() {
+  lo_server_recv_noblock(m_nsm_server, 0);
+  if (m_nsm_open_pending) {
+    m_nsm_open_pending = false;
+    nsm_open(m_nsm_pending_path);
+  }
+  if (m_nsm_save_pending) {
+    m_nsm_save_pending = false;
+    nsm_save();
+  }
+}
 
 
 int main(int argc, char** argv) {
