@@ -96,6 +96,8 @@ void Switch::on_draw(const Cairo::RefPtr<Cairo::Context>& cr, int width, int hei
   // Draw the appropriate half of the sprite sheet (two frames stacked vertically)
   cr->save();
   Gdk::Cairo::set_source_pixbuf(cr, m_pixbuf, 0, -(double)yoffset);
+  std::dynamic_pointer_cast<Cairo::SurfacePattern>(cr->get_source())
+      ->set_filter(Cairo::SurfacePattern::Filter::BILINEAR);
   cr->rectangle(0, 0, m_width, m_height);
   cr->clip();
   cr->paint();

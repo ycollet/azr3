@@ -97,6 +97,8 @@ void Knob::on_draw(const Cairo::RefPtr<Cairo::Context>& cr, int width, int heigh
     int src_y = frame * 44;
     cr->save();
     Gdk::Cairo::set_source_pixbuf(cr, m_knob_pixbuf, 0, -src_y);
+    std::dynamic_pointer_cast<Cairo::SurfacePattern>(cr->get_source())
+        ->set_filter(Cairo::SurfacePattern::Filter::BILINEAR);
     cr->rectangle(0, 0, 44, 44);
     cr->clip();
     cr->paint();
@@ -166,6 +168,8 @@ void Knob::draw_digit(const Cairo::RefPtr<Cairo::Context>& cr,
   Gdk::Cairo::set_source_pixbuf(cr, m_dig_pixbuf,
                                  (double)(xoffset - 0),
                                  (double)(dest_y - src_y));
+  std::dynamic_pointer_cast<Cairo::SurfacePattern>(cr->get_source())
+      ->set_filter(Cairo::SurfacePattern::Filter::BILINEAR);
   cr->rectangle(xoffset, dest_y, 5, src_height);
   cr->clip();
   cr->paint();
