@@ -55,7 +55,7 @@ private:
   float m_l;	// lp out
   float m_h;	// hp out
   float m_b;	// bp out
-  float m_f,m_q,m_qnrm;
+  float m_f;
 };
 
 class filt_lp : public filt1 {

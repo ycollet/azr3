@@ -98,7 +98,7 @@ class voice {
   long	next_note;			// Vorbesetzung von actual_note.
   long	perc_next_note;
   volatile float	*my_table;			// die Wavetable
-  long	mask,my_size;		// Maske und Größe der Wavetable
+  long	mask,my_size;		// Maske und Grï¿½ï¿½e der Wavetable
   float	samplerate;
   double	midi_scaler;		// Umrechung Midi->float-Faktor [0..1]
   float	freqtab[128];		// Umrechnung Midi->Frequenz
@@ -111,7 +111,7 @@ class voice {
   float	adsr_release;
   float	adsr_fast_release;
   float	sustain;
-  float	VCA;				// VCA-Faktor. Wird durch attack und release beeinflußt
+  float	VCA;				// VCA-Faktor. Wird durch attack und release beeinfluï¿½t
   int		vca_phase;			// 1:Attack 2:Release
   bool	pedal;				// Pedalzustand
   float	pitch;
@@ -147,7 +147,7 @@ class notemaster {
   int		x;
   float	pitch,next_pitch;
 
-  float	my_click,my_percussion,my_perc_multiplier,my_percfade,my_samplerate;
+  float	my_percussion,my_perc_multiplier,my_percfade,my_samplerate;
 };
 
 #endif

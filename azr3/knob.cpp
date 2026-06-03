@@ -1,155 +1,185 @@
 /****************************************************************************
-    
+
     AZR-3 - An organ synth
-    
+
     Copyright (C) 2006-2007 Lars Luthman <lars.luthman@gmail.com>
-    
+
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License version 2 as published
     by the Free Software Foundation.
-    
+
     This program is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
-    
+
     You should have received a copy of the GNU General Public License
     along with this program; if not, write to the Free Software
     Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 01222-1307  USA
 
 ****************************************************************************/
 
-#include <cstring>
-
-#include "azr3gui.hpp"
 #include "knob.hpp"
 
 
-using namespace Gtk;
-using namespace Gdk;
 using namespace Glib;
 using namespace std;
 
 
-Knob::Knob(float min, float max, float value, 
-           float dmin, float dmax, bool decimal) 
-  : m_adj(value, min, max),
+Knob::Knob(float min, float max, float value,
+           float dmin, float dmax, bool decimal)
+  : m_adj(Gtk::Adjustment::create(value, min, max)),
+    m_click_offset(0),
+    m_value_offset(0),
     m_dmin(dmin),
     m_dmax(dmax),
     m_decimal(decimal) {
-  
+
   if (m_dmax >= 1000)
     m_decimal = false;
-  
-  set_size_request(44, 44);
-  add_events(EXPOSURE_MASK | BUTTON1_MOTION_MASK | 
-             BUTTON_PRESS_MASK | SCROLL_MASK);
-  m_adj.signal_value_changed().connect(mem_fun(*this, &Knob::queue_draw));
-}
- 
- 
-void Knob::set_value(float value) {
-  m_adj.set_value(value);
-}
-  
 
-Gtk::Adjustment& Knob::get_adjustment() {
+  set_size_request(44, 44);
+
+  // Load sprite sheets
+  try {
+    m_knob_pixbuf = Gdk::Pixbuf::create_from_file(DATADIR "/cknob.png");
+  } catch (...) {
+    m_knob_pixbuf.reset();
+  }
+  try {
+    m_dig_pixbuf = Gdk::Pixbuf::create_from_file(DATADIR "/num_yellow.png");
+  } catch (...) {
+    m_dig_pixbuf.reset();
+  }
+
+  m_adj->signal_value_changed().connect(sigc::mem_fun(*this, &Knob::queue_draw));
+
+  set_draw_func(sigc::mem_fun(*this, &Knob::on_draw));
+
+  // Scroll controller
+  auto scroll_ctrl = Gtk::EventControllerScroll::create();
+  scroll_ctrl->set_flags(Gtk::EventControllerScroll::Flags::VERTICAL);
+  scroll_ctrl->signal_scroll().connect(sigc::mem_fun(*this, &Knob::on_scroll), false);
+  add_controller(scroll_ctrl);
+
+  // Button press controller
+  auto click_ctrl = Gtk::GestureClick::create();
+  click_ctrl->signal_pressed().connect(sigc::mem_fun(*this, &Knob::on_pressed));
+  add_controller(click_ctrl);
+
+  // Motion controller
+  auto motion_ctrl = Gtk::EventControllerMotion::create();
+  motion_ctrl->signal_motion().connect(sigc::mem_fun(*this, &Knob::on_motion));
+  add_controller(motion_ctrl);
+}
+
+
+void Knob::set_value(float value) {
+  m_adj->set_value(value);
+}
+
+
+Glib::RefPtr<Gtk::Adjustment> Knob::get_adjustment() {
   return m_adj;
 }
 
 
-void Knob::on_realize() {
-  DrawingArea::on_realize();
-  char bits[(44 * 1804 + 1) / 8];
-  memset(bits, 0, (44 * 1804 + 1) / 8);
-  m_bitmap = Bitmap::create(bits, 44, 1804);
-  m_digbit = Bitmap::create(bits, 5, 84);
-  m_pixmap = AZR3GUI::pixmap_from_file(DATADIR "/cknob.png", &m_bitmap);
-  m_digpix = AZR3GUI::pixmap_from_file(DATADIR "/num_yellow.png", &m_digbit);
-}
-
-
-bool Knob::on_expose_event(GdkEventExpose* event) {
-  RefPtr<Gdk::Window> win = get_window();
-  RefPtr<GC> gc = GC::create(win);
-  
-  float value = (m_adj.get_value() - m_adj.get_lower()) / 
-    (m_adj.get_upper() - m_adj.get_lower());
+void Knob::on_draw(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height) {
+  float value = (m_adj->get_value() - m_adj->get_lower()) /
+    (m_adj->get_upper() - m_adj->get_lower());
   value = value < 0 ? 0 : value;
   value = value > 1 ? 1 : value;
-  value = 40 * value;
-  
-  gc->set_clip_mask(m_bitmap);
-  gc->set_clip_origin(0, -44 * int(value));
-  win->draw_drawable(gc, m_pixmap, 0, 44 * int(value), 0, 0, 44, 44);
-  
-  draw_digits(win, gc);
-  
-  return true;
+  int frame = int(40 * value);
+
+  if (m_knob_pixbuf) {
+    // cknob.png is a vertical sprite sheet: 44 wide, 44*41 tall, 41 frames
+    // Each frame is 44x44 pixels
+    int src_y = frame * 44;
+    cr->save();
+    Gdk::Cairo::set_source_pixbuf(cr, m_knob_pixbuf, 0, -src_y);
+    cr->rectangle(0, 0, 44, 44);
+    cr->clip();
+    cr->paint();
+    cr->restore();
+  }
+
+  draw_digits(cr);
 }
 
 
-bool Knob::on_motion_notify_event(GdkEventMotion* event) {
-  float value = m_value_offset + ((m_click_offset - event->y) / 200.0) * 
-    (m_adj.get_upper() - m_adj.get_lower());
-  value = value < m_adj.get_lower() ? m_adj.get_lower() : value;
-  value = value > m_adj.get_upper() ? m_adj.get_upper() : value;
-  m_adj.set_value(value);
-  return true;
+void Knob::on_motion(double x, double y) {
+  float value = m_value_offset + ((m_click_offset - (int)y) / 200.0) *
+    (m_adj->get_upper() - m_adj->get_lower());
+  value = value < m_adj->get_lower() ? m_adj->get_lower() : value;
+  value = value > m_adj->get_upper() ? m_adj->get_upper() : value;
+  m_adj->set_value(value);
 }
 
 
-bool Knob::on_button_press_event(GdkEventButton* event) {
-  m_click_offset = (int)event->y;
-  m_value_offset = m_adj.get_value();
-  return true;
+void Knob::on_pressed(int n_press, double x, double y) {
+  m_click_offset = (int)y;
+  m_value_offset = m_adj->get_value();
 }
 
 
-void Knob::draw_digits(RefPtr<Gdk::Window>& win, RefPtr<GC>& gc) {
-  
+void Knob::draw_digits(const Cairo::RefPtr<Cairo::Context>& cr) {
   int xoffset = 7;
   if (m_dmax >= 1000)
     xoffset += 5;
-  
-  float dvalue = (m_adj.get_value() - m_adj.get_lower()) / 
-    (m_adj.get_upper() - m_adj.get_lower());
+
+  float dvalue = (m_adj->get_value() - m_adj->get_lower()) /
+    (m_adj->get_upper() - m_adj->get_lower());
   dvalue *= (m_dmax - m_dmin);
   dvalue += m_dmin;
-  
+
   if (dvalue >= 1000)
-    draw_digit(win, gc, xoffset, int(dvalue) / 1000);
+    draw_digit(cr, xoffset, int(dvalue) / 1000);
   xoffset += 5;
   if (dvalue >= 100)
-    draw_digit(win, gc, xoffset, (int(dvalue) / 100) % 10);
+    draw_digit(cr, xoffset, (int(dvalue) / 100) % 10);
   xoffset += 5;
   if (dvalue >= 10)
-    draw_digit(win, gc, xoffset, (int(dvalue) / 10) % 10);
+    draw_digit(cr, xoffset, (int(dvalue) / 10) % 10);
   xoffset += 5;
-  draw_digit(win, gc, xoffset, int(dvalue) % 10);
+  draw_digit(cr, xoffset, int(dvalue) % 10);
   if (m_decimal) {
-    draw_digit(win, gc, xoffset, 10);
+    draw_digit(cr, xoffset, 10);
     xoffset += 5;
-    draw_digit(win, gc, xoffset, int(dvalue * 10) % 10);
+    draw_digit(cr, xoffset, int(dvalue * 10) % 10);
   }
 }
 
 
-void Knob::draw_digit(RefPtr<Gdk::Window>& win, RefPtr<GC>& gc,
+void Knob::draw_digit(const Cairo::RefPtr<Cairo::Context>& cr,
                       int xoffset, int digit) {
-  gc->set_clip_mask(m_digbit);
-  gc->set_clip_origin(xoffset, 18 - digit * 7 + (digit < 10 ? 0 : 1));
-  win->draw_drawable(gc, m_digpix, 0, digit * 7, 
-                     xoffset, 18 + (digit < 10 ? 0 : 1), 5, 7);
+  if (!m_dig_pixbuf)
+    return;
+
+  // num_yellow.png: each digit is 5x7 pixels, arranged vertically
+  // digit 0-9 at y=digit*7, digit 10 (decimal point) at y=70
+  int src_y = digit * 7;
+  int dest_y = 18 + (digit < 10 ? 0 : 1);
+  int src_height = (digit < 10 ? 7 : 6);
+
+  // Draw sub-region: offset pixbuf origin so that src_x,src_y maps to dest_x,dest_y
+  cr->save();
+  Gdk::Cairo::set_source_pixbuf(cr, m_dig_pixbuf,
+                                 (double)(xoffset - 0),
+                                 (double)(dest_y - src_y));
+  cr->rectangle(xoffset, dest_y, 5, src_height);
+  cr->clip();
+  cr->paint();
+  cr->restore();
 }
 
 
-bool Knob::on_scroll_event(GdkEventScroll* event) {
-  if (event->direction == GDK_SCROLL_UP)
-    m_adj.set_value(m_adj.get_value() + 
-                    (m_adj.get_upper() - m_adj.get_lower()) / 30);
-  else if (event->direction == GDK_SCROLL_DOWN)
-    m_adj.set_value(m_adj.get_value() - 
-                    (m_adj.get_upper() - m_adj.get_lower()) / 30);
+bool Knob::on_scroll(double dx, double dy) {
+  // dy < 0 means scroll up, dy > 0 means scroll down
+  if (dy < 0)
+    m_adj->set_value(m_adj->get_value() +
+                     (m_adj->get_upper() - m_adj->get_lower()) / 30);
+  else if (dy > 0)
+    m_adj->set_value(m_adj->get_value() -
+                     (m_adj->get_upper() - m_adj->get_lower()) / 30);
   return true;
 }

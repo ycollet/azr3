@@ -164,7 +164,7 @@ void AZR3::activate() {
   wand_r.flood(0);
   wand_l.flood(0);
   
-  sem_init(&m_qsem, 0, 1);
+  // m_qsem is initialised to 1 via in-class initialiser in azr3.hpp
   pthread_create(&m_worker, 0, &AZR3::worker_function, this);
 }
 
@@ -172,7 +172,6 @@ void AZR3::activate() {
 void AZR3::deactivate() {
   pthread_cancel(m_worker);
   pthread_join(m_worker, 0);
-  sem_destroy(&m_qsem);
 }
 
 
@@ -210,12 +209,12 @@ void AZR3::run(uint32_t sampleFrames) {
   }
   
   // send slow port changes to the worker thread
-  if (!sem_trywait(&m_qsem)) {
+  if (m_qsem.try_wait()) {
     for (int i = 0; i < kNumParams; ++i) {
       if (slow_controls[i])
 	m_values[i].new_value = *p(i);
     }
-    sem_post(&m_qsem);
+    m_qsem.post();
   }
   
   // vibrato handling
@@ -544,7 +543,7 @@ void AZR3::run(uint32_t sampleFrames) {
 	    // further away from cabinet.
 	    // maximum: mics are on opposite sides of cabinet and very
 	    // close to speakers.
-	    // medium: mics form a 90° angle, heading towards cabinet at
+	    // medium: mics form a 90ï¿½ angle, heading towards cabinet at
 	    // medium distance.
 	    er_feedback = 0.03f * cross1;
 	    lfos_ok = true;
@@ -1115,7 +1114,7 @@ void* AZR3::worker_function_real() {
     usleep(10000);
     
     // wait until the audio thread is done writing
-    sem_wait(&m_qsem);
+    m_qsem.wait();
     
     // read port changes from the queue until the semaphore would block
     for (unsigned i = 0; i < kNumParams; ++i) {
@@ -1138,7 +1137,7 @@ void* AZR3::worker_function_real() {
     }
     
     // done reading, release the semaphore
-    sem_post(&m_qsem);
+    m_qsem.post();
     
     // act on the port changes
     if (change_mono) {

@@ -1,38 +1,33 @@
 /****************************************************************************
-    
+
     AZR-3 - An organ synth
-    
+
     Copyright (C) 2006-2007 Lars Luthman <lars.luthman@gmail.com>
-    
+
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License version 2 as published
     by the Free Software Foundation.
-    
+
     This program is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
-    
+
     You should have received a copy of the GNU General Public License
     along with this program; if not, write to the Free Software
     Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 01222-1307  USA
 
 ****************************************************************************/
 
-#include <cstring>
-
-#include "azr3gui.hpp"
 #include "switch.hpp"
 
 
-using namespace Gtk;
-using namespace Gdk;
 using namespace Glib;
 using namespace std;
 
 
-Switch::Switch(Type type) 
-  : m_adj(0, 0, 1),
+Switch::Switch(Type type)
+  : m_adj(Gtk::Adjustment::create(0, 0, 1)),
     m_type(type) {
 
   if (m_type == BigRed) {
@@ -48,23 +43,8 @@ Switch::Switch(Type type)
     m_height = 12;
   }
   set_size_request(m_width, m_height);
-  add_events(EXPOSURE_MASK | BUTTON_PRESS_MASK | SCROLL_MASK);
-  m_adj.signal_value_changed().connect(mem_fun(*this, &Switch::queue_draw));
-}
- 
- 
-void Switch::set_value(float value) {
-  m_adj.set_value(value);
-}
-  
 
-Gtk::Adjustment& Switch::get_adjustment() {
-  return m_adj;
-}
-
-
-void Switch::on_realize() {
-  DrawingArea::on_realize();
+  // Load the appropriate pixbuf
   string filename;
   if (m_type == BigRed)
     filename = DATADIR "/vonoff.png";
@@ -72,31 +52,66 @@ void Switch::on_realize() {
     filename = DATADIR "/onoffgreen.png";
   else if (m_type == Mini)
     filename = DATADIR "/minioffon.png";
-  m_pixmap = AZR3GUI::pixmap_from_file(filename);
+  try {
+    m_pixbuf = Gdk::Pixbuf::create_from_file(filename);
+  } catch (...) {
+    m_pixbuf.reset();
+  }
+
+  m_adj->signal_value_changed().connect(sigc::mem_fun(*this, &Switch::queue_draw));
+
+  set_draw_func(sigc::mem_fun(*this, &Switch::on_draw));
+
+  // Button press controller
+  auto click_ctrl = Gtk::GestureClick::create();
+  click_ctrl->signal_pressed().connect(sigc::mem_fun(*this, &Switch::on_pressed));
+  add_controller(click_ctrl);
+
+  // Scroll controller
+  auto scroll_ctrl = Gtk::EventControllerScroll::create();
+  scroll_ctrl->set_flags(Gtk::EventControllerScroll::Flags::VERTICAL);
+  scroll_ctrl->signal_scroll().connect(sigc::mem_fun(*this, &Switch::on_scroll), false);
+  add_controller(scroll_ctrl);
 }
 
 
-bool Switch::on_expose_event(GdkEventExpose* event) {
-  RefPtr<Gdk::Window> win = get_window();
-  RefPtr<GC> gc = GC::create(win);
+void Switch::set_value(float value) {
+  m_adj->set_value(value);
+}
+
+
+Glib::RefPtr<Gtk::Adjustment> Switch::get_adjustment() {
+  return m_adj;
+}
+
+
+void Switch::on_draw(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height) {
+  if (!m_pixbuf)
+    return;
+
   int yoffset = 0;
-  if (m_adj.get_value() > 0.5)
+  if (m_adj->get_value() > 0.5)
     yoffset = m_height;
-  win->draw_drawable(gc, m_pixmap, 0, yoffset, 0, 0, m_width, m_height);
-  return true;
+
+  // Draw the appropriate half of the sprite sheet (two frames stacked vertically)
+  cr->save();
+  Gdk::Cairo::set_source_pixbuf(cr, m_pixbuf, 0, -(double)yoffset);
+  cr->rectangle(0, 0, m_width, m_height);
+  cr->clip();
+  cr->paint();
+  cr->restore();
 }
 
 
-bool Switch::on_button_press_event(GdkEventButton* event) {
-  m_adj.set_value(m_adj.get_value() < 0.5 ? 1 : 0);
-  return true;
+void Switch::on_pressed(int n_press, double x, double y) {
+  m_adj->set_value(m_adj->get_value() < 0.5 ? 1 : 0);
 }
 
 
-bool Switch::on_scroll_event(GdkEventScroll* event) {
-  if (event->direction == GDK_SCROLL_UP)
-    m_adj.set_value(1);
-  else if (event->direction == GDK_SCROLL_DOWN)
-    m_adj.set_value(0);
+bool Switch::on_scroll(double dx, double dy) {
+  if (dy < 0)
+    m_adj->set_value(1);
+  else if (dy > 0)
+    m_adj->set_value(0);
   return true;
 }

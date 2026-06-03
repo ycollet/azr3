@@ -1,18 +1,18 @@
 /****************************************************************************
-    
+
     AZR-3 - An organ synth
-    
+
     Copyright (C) 2006-2007 Lars Luthman <lars.luthman@gmail.com>
-    
+
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License version 2 as published
     by the Free Software Foundation.
-    
+
     This program is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
-    
+
     You should have received a copy of the GNU General Public License
     along with this program; if not, write to the Free Software
     Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 01222-1307  USA
@@ -23,57 +23,61 @@
 
 
 using namespace std;
-using namespace Gtk;
-using namespace Gdk;
 using namespace Glib;
-using namespace Pango;
 
 
-Textbox::Textbox(int width, int height, int lines) 
+Textbox::Textbox(int width, int height, int lines)
   : m_width(width),
     m_height(height),
     m_strings(lines) {
-  
-  FontDescription fd("courier,monaco,monospace bold");
-  pango_font_description_set_absolute_size(fd.gobj(), 10 * PANGO_SCALE);
-  
-  for (int i = 0; i < lines; ++i) {
-    m_strings[i] = Pango::Layout::create(get_pango_context());
-    m_strings[i]->set_font_description(fd);
-  }
-  
-  RefPtr<Colormap> cmap = Colormap::get_system();
-  m_color.set_rgb(65535, 65535, 50000);
-  cmap->alloc_color(m_color);
-  
+
   set_string(0, "AZR-3 JACK");
-  add_events(BUTTON_PRESS_MASK);
   set_size_request(width, height);
+
+  set_draw_func(sigc::mem_fun(*this, &Textbox::on_draw));
+
+  // Scroll controller
+  auto scroll_ctrl = Gtk::EventControllerScroll::create();
+  scroll_ctrl->set_flags(Gtk::EventControllerScroll::Flags::VERTICAL);
+  scroll_ctrl->signal_scroll().connect(sigc::mem_fun(*this, &Textbox::on_scroll), false);
+  add_controller(scroll_ctrl);
 }
-  
+
 
 void Textbox::set_string(unsigned line, const std::string& str) {
-  if (line >= 0 && line < m_strings.size()) {
-    m_strings[line]->set_text(str);
+  if (line < m_strings.size()) {
+    m_strings[line] = str;
     queue_draw();
   }
 }
-  
 
-bool Textbox::on_expose_event(GdkEventExpose* event) {
-  RefPtr<Gdk::Window> win = get_window();
-  RefPtr<GC> gc = GC::create(win);
-  gc->set_foreground(m_color);
+
+void Textbox::on_draw(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height) {
+  // Draw background (transparent/black)
+  cr->set_source_rgb(0, 0, 0);
+  cr->paint();
+
+  // Yellow text colour to match original (65535, 65535, 50000 in 16-bit = ~1.0, 1.0, 0.76)
+  cr->set_source_rgb(1.0, 1.0, 0.76);
+
+  auto layout = Pango::Layout::create(get_pango_context());
+  Pango::FontDescription fd("courier,monaco,monospace bold");
+  pango_font_description_set_absolute_size(fd.gobj(), 10 * PANGO_SCALE);
+  layout->set_font_description(fd);
+
+  int line_height = m_height / (int)m_strings.size();
   for (unsigned i = 0; i < m_strings.size(); ++i) {
-    int y = i * (m_height / m_strings.size());
-    win->draw_layout(gc, 0, y, m_strings[i]);
+    int y = i * line_height;
+    layout->set_text(m_strings[i]);
+    cr->move_to(0, y);
+    layout->show_in_cairo_context(cr);
   }
-  return true;
 }
 
 
-bool Textbox::on_scroll_event(GdkEventScroll* event) {
-  int line = int(event->y) / (m_height / m_strings.size());
-  signal_scroll_display(line, event);
+bool Textbox::on_scroll(double dx, double dy) {
+  // We don't know the y position from a scroll event controller in gtkmm4.
+  // Emit line 0 (program scroll) since the y coordinate is unavailable.
+  signal_scroll_display(0, dy);
   return true;
 }

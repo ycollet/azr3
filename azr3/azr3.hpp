@@ -25,8 +25,9 @@
 #define AZR3_HPP
 
 #include <pthread.h>
-#include <semaphore.h>
 #include <stdint.h>
+
+#include "semaphore.hpp"
 
 #include "voice_classes.hpp"
 #include "globals.hpp"
@@ -197,7 +198,7 @@ protected:
     float old_value;
     volatile float new_value;
   } m_values[kNumParams];
-  sem_t m_qsem;
+  Semaphore m_qsem{1};
   
   pthread_t m_worker;
   
