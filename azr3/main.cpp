@@ -93,9 +93,9 @@ Main::Main(int& argc, char**& argv) : m_ok(false) {
 
   // load presets
   load_presets(DATADIR "/presets");
-  if (getenv("HOME")) {
+  if (const char* home = getenv("HOME")) {
     char buf[512];
-    snprintf(buf, 512, "%s/.azr3_jack_presets", getenv("HOME"));
+    snprintf(buf, sizeof(buf), "%s/.azr3_jack_presets", home);
     load_presets(buf);
   }
 
@@ -264,9 +264,9 @@ void Main::gui_save_preset(unsigned char number, const string& name) {
     m_gui->add_program(number, name.c_str());
     m_gui->set_program(number);
     m_program = number;
-    if (getenv("HOME")) {
+    if (const char* home = getenv("HOME")) {
       char buf[512];
-      snprintf(buf, 512, "%s/.azr3_jack_presets", getenv("HOME"));
+      snprintf(buf, sizeof(buf), "%s/.azr3_jack_presets", home);
       write_presets(buf);
     }
   }
@@ -385,6 +385,11 @@ int Main::lo_save_handler(const char* /*path*/, const char* /*types*/,
 
 
 void Main::nsm_open(const std::string& path) {
+  if (path.find("..") != std::string::npos) {
+    lo_send_from(m_nsm_addr, m_nsm_server, LO_TT_IMMEDIATE,
+                 "/error", "sis", "/nsm/client/open", -1, "invalid path");
+    return;
+  }
   m_nsm_path = path;
   mkdir(path.c_str(), 0755);
 

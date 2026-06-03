@@ -770,7 +770,7 @@ void AZR3::run(uint32_t sampleFrames) {
 		n1.set_pedal(evt[2], channel);
 	    }
 	    
-	    else if (cc_map[evt[1]] != 63) {
+	    else if (evt[1] < 128 && cc_map[evt[1]] != 63) {
 	      *p(cc_map[evt[1]]) = evt[2] / 127.0;
 	      m_automated_change = true;
 	    }
