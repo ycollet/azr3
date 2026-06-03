@@ -30,6 +30,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTKMM REQUIRED IMPORTED_TARGET gtkmm-4.0)
 pkg_check_modules(JACK  REQUIRED IMPORTED_TARGET jack>=0.103.0)
 pkg_check_modules(LIBLO REQUIRED IMPORTED_TARGET liblo)
+pkg_check_modules(LV2   REQUIRED lv2)
 
 set(SOURCES
     azr3/main.cpp
@@ -103,3 +104,82 @@ install(FILES
 )
 
 install(FILES azr3.1 DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
+
+
+# ── LV2 plugin ────────────────────────────────────────────────────────────────
+
+# Engine sources shared with the standalone app, but compiled without JACK audio
+# or GTK.  The JACK MIDI API is shimmed by lv2/jack_midi_shim.hpp which is
+# force-included before <jack/midiport.h> so that header's content is skipped.
+
+set(LV2_SOURCES
+    azr3/azr3.cpp
+    azr3/fx.cpp
+    azr3/voice_classes.cpp
+    lv2/azr3_lv2.cpp
+)
+
+add_library(azr3_lv2 MODULE ${LV2_SOURCES})
+
+set_target_properties(azr3_lv2 PROPERTIES
+    OUTPUT_NAME          azr3
+    PREFIX               ""
+    SUFFIX               "${CMAKE_SHARED_LIBRARY_SUFFIX}"
+    CXX_STANDARD         17
+    CXX_STANDARD_REQUIRED ON
+)
+
+target_compile_options(azr3_lv2 PRIVATE
+    $<$<COMPILE_LANGUAGE:CXX>:-iquote${CMAKE_CURRENT_SOURCE_DIR}>
+    $<$<COMPILE_LANGUAGE:CXX>:-iquote${CMAKE_CURRENT_SOURCE_DIR}/azr3>
+    $<$<COMPILE_LANGUAGE:CXX>:-iquote${CMAKE_CURRENT_SOURCE_DIR}/lv2>
+    # Force-include the JACK MIDI shim before <jack/midiport.h> is seen
+    $<$<COMPILE_LANGUAGE:CXX>:-include${CMAKE_CURRENT_SOURCE_DIR}/lv2/jack_midi_shim.hpp>
+    -Wall
+)
+
+target_compile_definitions(azr3_lv2 PRIVATE
+    DATADIR="${AZR3_DATADIR}"
+    PACKAGE_VERSION="${PACKAGE_VERSION}"
+)
+
+target_include_directories(azr3_lv2 PRIVATE
+    ${LV2_INCLUDE_DIRS}
+    # JACK headers needed so <jack/midiport.h> resolves (content is skipped by shim guard)
+    ${JACK_INCLUDE_DIRS}
+)
+
+target_link_libraries(azr3_lv2 PRIVATE pthread)
+
+# Configure manifest.ttl with the platform-specific library suffix
+set(LIB_SUFFIX "${CMAKE_SHARED_LIBRARY_SUFFIX}")
+configure_file(
+    azr3.lv2/manifest.ttl.in
+    ${CMAKE_BINARY_DIR}/azr3.lv2/manifest.ttl
+    @ONLY
+)
+
+# Copy azr3.ttl into the build tree bundle directory
+configure_file(
+    azr3.lv2/azr3.ttl
+    ${CMAKE_BINARY_DIR}/azr3.lv2/azr3.ttl
+    COPYONLY
+)
+
+# After build, place the plugin binary inside the bundle directory
+add_custom_command(TARGET azr3_lv2 POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+        $<TARGET_FILE:azr3_lv2>
+        ${CMAKE_BINARY_DIR}/azr3.lv2/$<TARGET_FILE_NAME:azr3_lv2>
+    COMMENT "Copying LV2 plugin into bundle directory"
+)
+
+# Installation
+install(TARGETS azr3_lv2 LIBRARY
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/lv2/azr3.lv2
+)
+install(FILES
+    ${CMAKE_BINARY_DIR}/azr3.lv2/manifest.ttl
+    ${CMAKE_BINARY_DIR}/azr3.lv2/azr3.ttl
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/lv2/azr3.lv2
+)
