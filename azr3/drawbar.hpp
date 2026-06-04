@@ -46,12 +46,14 @@ protected:
   void on_draw(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height);
   bool on_scroll(double dx, double dy);
   void on_pressed(int n_press, double x, double y);
+  void on_released(int n_press, double x, double y);
   void on_motion(double x, double y);
 
   Glib::RefPtr<Gtk::Adjustment> m_adj;
   Glib::RefPtr<Gdk::Pixbuf> m_pixbuf;
   int m_click_offset;
   float m_value_offset;
+  bool m_dragging = false;
   Type m_type;
 };
 

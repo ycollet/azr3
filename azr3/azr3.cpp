@@ -364,7 +364,7 @@ void AZR3::run(uint32_t sampleFrames) {
   int     x;
   float last_out1, last_out2;
   unsigned char* evt;
-  jack_midi_event_t event;
+  jack_midi_event_t event = {};
   uint32_t pframe = 0;
 
   while (event_index <= event_count) {

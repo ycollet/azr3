@@ -56,9 +56,10 @@ Drawbar::Drawbar(float min, float max, float value, Type type)
   scroll_ctrl->signal_scroll().connect(sigc::mem_fun(*this, &Drawbar::on_scroll), false);
   add_controller(scroll_ctrl);
 
-  // Button press controller
+  // Button press/release controller — released() clears m_dragging so motion is ignored on hover
   auto click_ctrl = Gtk::GestureClick::create();
   click_ctrl->signal_pressed().connect(sigc::mem_fun(*this, &Drawbar::on_pressed));
+  click_ctrl->signal_released().connect(sigc::mem_fun(*this, &Drawbar::on_released));
   add_controller(click_ctrl);
 
   // Motion controller
@@ -105,6 +106,8 @@ void Drawbar::on_draw(const Cairo::RefPtr<Cairo::Context>& cr, int width, int he
 
 
 void Drawbar::on_motion(double x, double y) {
+  if (!m_dragging)
+    return;
   float value = m_value_offset + ((m_click_offset - (int)y) / -120.0) *
     (m_adj->get_upper() - m_adj->get_lower());
   value = value < m_adj->get_lower() ? m_adj->get_lower() : value;
@@ -114,8 +117,14 @@ void Drawbar::on_motion(double x, double y) {
 
 
 void Drawbar::on_pressed(int n_press, double x, double y) {
+  m_dragging = true;
   m_click_offset = (int)y;
   m_value_offset = m_adj->get_value();
+}
+
+
+void Drawbar::on_released(int n_press, double x, double y) {
+  m_dragging = false;
 }
 
 

@@ -41,6 +41,7 @@ protected:
   void on_draw(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height);
   bool on_scroll(double dx, double dy);
   void on_pressed(int n_press, double x, double y);
+  void on_released(int n_press, double x, double y);
   void on_motion(double x, double y);
 
   void draw_digits(const Cairo::RefPtr<Cairo::Context>& cr);
@@ -51,6 +52,7 @@ protected:
   Glib::RefPtr<Gdk::Pixbuf> m_dig_pixbuf;    // num_yellow.png digit sprites
   int m_click_offset;
   float m_value_offset;
+  bool m_dragging = false;
   float m_dmin;
   float m_dmax;
   bool m_decimal;
