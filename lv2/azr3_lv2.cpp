@@ -96,6 +96,10 @@ static void run(LV2_Handle instance, uint32_t n_samples) {
   AZR3Plugin* self = static_cast<AZR3Plugin*>(instance);
   AZR3*       eng  = self->engine;
 
+  // Audio output ports are required — bail if the host hasn't connected them yet
+  if (!self->left || !self->right)
+    return;
+
   // Connect control ports
   for (uint32_t i = 0; i <= PORT_CTRL_LAST; ++i)
     if (self->controls[i])

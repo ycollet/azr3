@@ -1,4 +1,5 @@
 @prefix atom:  <http://lv2plug.in/ns/ext/atom#> .
+@prefix doap:  <http://usefulinc.com/ns/doap#> .
 @prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
 @prefix midi:  <http://lv2plug.in/ns/ext/midi#> .
 @prefix pg:    <http://lv2plug.in/ns/ext/port-groups#> .
@@ -12,8 +13,7 @@
 
     lv2:requiredFeature urid:map ;
 
-    rdfs:label "AZR-3" ;
-    lv2:name   "AZR-3" ;
+    doap:name "AZR-3" ;
 
     lv2:port
     [
@@ -118,7 +118,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 11 ;
-        lv2:symbol "1_db1" ;
+        lv2:symbol "s1_db1" ;
         lv2:name "Section 1 Drawbar 1" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -127,7 +127,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 12 ;
-        lv2:symbol "1_db2" ;
+        lv2:symbol "s1_db2" ;
         lv2:name "Section 1 Drawbar 2" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -136,7 +136,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 13 ;
-        lv2:symbol "1_db3" ;
+        lv2:symbol "s1_db3" ;
         lv2:name "Section 1 Drawbar 3" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -145,7 +145,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 14 ;
-        lv2:symbol "1_db4" ;
+        lv2:symbol "s1_db4" ;
         lv2:name "Section 1 Drawbar 4" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -154,7 +154,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 15 ;
-        lv2:symbol "1_db5" ;
+        lv2:symbol "s1_db5" ;
         lv2:name "Section 1 Drawbar 5" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -163,7 +163,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 16 ;
-        lv2:symbol "1_db6" ;
+        lv2:symbol "s1_db6" ;
         lv2:name "Section 1 Drawbar 6" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -172,7 +172,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 17 ;
-        lv2:symbol "1_db7" ;
+        lv2:symbol "s1_db7" ;
         lv2:name "Section 1 Drawbar 7" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -181,7 +181,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 18 ;
-        lv2:symbol "1_db8" ;
+        lv2:symbol "s1_db8" ;
         lv2:name "Section 1 Drawbar 8" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -190,7 +190,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 19 ;
-        lv2:symbol "1_db9" ;
+        lv2:symbol "s1_db9" ;
         lv2:name "Section 1 Drawbar 9" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -199,7 +199,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 20 ;
-        lv2:symbol "1_perc" ;
+        lv2:symbol "s1_perc" ;
         lv2:name "Section 1 Perc" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -208,7 +208,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 21 ;
-        lv2:symbol "1_vibrato" ;
+        lv2:symbol "s1_vibrato" ;
         lv2:name "Section 1 Vibrato" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -217,7 +217,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 22 ;
-        lv2:symbol "1_vmix" ;
+        lv2:symbol "s1_vmix" ;
         lv2:name "Section 1 Vmix" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -226,7 +226,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 23 ;
-        lv2:symbol "1_vstrength" ;
+        lv2:symbol "s1_vstrength" ;
         lv2:name "Section 1 Vstrength" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -235,7 +235,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 24 ;
-        lv2:symbol "2_perc" ;
+        lv2:symbol "s2_perc" ;
         lv2:name "Section 2 Perc" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -244,7 +244,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 25 ;
-        lv2:symbol "2_vibrato" ;
+        lv2:symbol "s2_vibrato" ;
         lv2:name "Section 2 Vibrato" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -253,7 +253,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 26 ;
-        lv2:symbol "2_vmix" ;
+        lv2:symbol "s2_vmix" ;
         lv2:name "Section 2 Vmix" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -262,7 +262,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 27 ;
-        lv2:symbol "2_vstrength" ;
+        lv2:symbol "s2_vstrength" ;
         lv2:name "Section 2 Vstrength" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -271,7 +271,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 28 ;
-        lv2:symbol "2_db1" ;
+        lv2:symbol "s2_db1" ;
         lv2:name "Section 2 Drawbar 1" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -280,7 +280,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 29 ;
-        lv2:symbol "2_db2" ;
+        lv2:symbol "s2_db2" ;
         lv2:name "Section 2 Drawbar 2" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -289,7 +289,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 30 ;
-        lv2:symbol "2_db3" ;
+        lv2:symbol "s2_db3" ;
         lv2:name "Section 2 Drawbar 3" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -298,7 +298,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 31 ;
-        lv2:symbol "2_db4" ;
+        lv2:symbol "s2_db4" ;
         lv2:name "Section 2 Drawbar 4" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -307,7 +307,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 32 ;
-        lv2:symbol "2_db5" ;
+        lv2:symbol "s2_db5" ;
         lv2:name "Section 2 Drawbar 5" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -316,7 +316,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 33 ;
-        lv2:symbol "2_db6" ;
+        lv2:symbol "s2_db6" ;
         lv2:name "Section 2 Drawbar 6" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -325,7 +325,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 34 ;
-        lv2:symbol "2_db7" ;
+        lv2:symbol "s2_db7" ;
         lv2:name "Section 2 Drawbar 7" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -334,7 +334,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 35 ;
-        lv2:symbol "2_db8" ;
+        lv2:symbol "s2_db8" ;
         lv2:name "Section 2 Drawbar 8" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -343,7 +343,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 36 ;
-        lv2:symbol "2_db9" ;
+        lv2:symbol "s2_db9" ;
         lv2:name "Section 2 Drawbar 9" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -352,7 +352,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 37 ;
-        lv2:symbol "3_perc" ;
+        lv2:symbol "s3_perc" ;
         lv2:name "Section 3 Perc" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -361,7 +361,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 38 ;
-        lv2:symbol "3_vibrato" ;
+        lv2:symbol "s3_vibrato" ;
         lv2:name "Section 3 Vibrato" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -370,7 +370,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 39 ;
-        lv2:symbol "3_vmix" ;
+        lv2:symbol "s3_vmix" ;
         lv2:name "Section 3 Vmix" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -379,7 +379,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 40 ;
-        lv2:symbol "3_vstrength" ;
+        lv2:symbol "s3_vstrength" ;
         lv2:name "Section 3 Vstrength" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -388,7 +388,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 41 ;
-        lv2:symbol "3_db1" ;
+        lv2:symbol "s3_db1" ;
         lv2:name "Section 3 Drawbar 1" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -397,7 +397,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 42 ;
-        lv2:symbol "3_db2" ;
+        lv2:symbol "s3_db2" ;
         lv2:name "Section 3 Drawbar 2" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -406,7 +406,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 43 ;
-        lv2:symbol "3_db3" ;
+        lv2:symbol "s3_db3" ;
         lv2:name "Section 3 Drawbar 3" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -415,7 +415,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 44 ;
-        lv2:symbol "3_db4" ;
+        lv2:symbol "s3_db4" ;
         lv2:name "Section 3 Drawbar 4" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -424,7 +424,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 45 ;
-        lv2:symbol "3_db5" ;
+        lv2:symbol "s3_db5" ;
         lv2:name "Section 3 Drawbar 5" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -433,7 +433,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 46 ;
-        lv2:symbol "3_db6" ;
+        lv2:symbol "s3_db6" ;
         lv2:name "Section 3 Drawbar 6" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -442,7 +442,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 47 ;
-        lv2:symbol "3_db7" ;
+        lv2:symbol "s3_db7" ;
         lv2:name "Section 3 Drawbar 7" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -451,7 +451,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 48 ;
-        lv2:symbol "3_db8" ;
+        lv2:symbol "s3_db8" ;
         lv2:name "Section 3 Drawbar 8" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -460,7 +460,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 49 ;
-        lv2:symbol "3_db9" ;
+        lv2:symbol "s3_db9" ;
         lv2:name "Section 3 Drawbar 9" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -559,7 +559,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 60 ;
-        lv2:symbol "1_sustain" ;
+        lv2:symbol "s1_sustain" ;
         lv2:name "Section 1 Sustain" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -568,7 +568,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 61 ;
-        lv2:symbol "2_sustain" ;
+        lv2:symbol "s2_sustain" ;
         lv2:name "Section 2 Sustain" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
@@ -577,7 +577,7 @@
     [
         a lv2:InputPort, lv2:ControlPort ;
         lv2:index 62 ;
-        lv2:symbol "3_sustain" ;
+        lv2:symbol "s3_sustain" ;
         lv2:name "Section 3 Sustain" ;
         lv2:minimum 0.0 ;
         lv2:maximum 1.0 ;
