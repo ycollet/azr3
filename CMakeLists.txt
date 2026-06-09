@@ -200,3 +200,45 @@ install(FILES
     ${CMAKE_BINARY_DIR}/azr3.lv2/presets.ttl
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/lv2/azr3.lv2
 )
+
+# LV2 UI plugin (Gtk4UI embedding AZR3GUI)
+add_library(azr3_lv2_ui MODULE
+    azr3/azr3gui.cpp
+    azr3/knob.cpp
+    azr3/drawbar.cpp
+    azr3/switch.cpp
+    azr3/textbox.cpp
+    lv2/azr3_lv2_ui.cpp
+)
+set_target_properties(azr3_lv2_ui PROPERTIES
+    OUTPUT_NAME "azr3_ui"
+    PREFIX ""
+    CXX_STANDARD 17
+    CXX_STANDARD_REQUIRED ON
+)
+target_compile_options(azr3_lv2_ui PRIVATE
+    $<$<COMPILE_LANGUAGE:CXX>:-iquote${CMAKE_CURRENT_SOURCE_DIR}>
+    $<$<COMPILE_LANGUAGE:CXX>:-iquote${CMAKE_CURRENT_SOURCE_DIR}/azr3>
+    -Wall
+)
+target_compile_definitions(azr3_lv2_ui PRIVATE
+    DATADIR="${AZR3_DATADIR}"
+    PACKAGE_VERSION="${PACKAGE_VERSION}"
+)
+target_include_directories(azr3_lv2_ui PRIVATE
+    ${LV2_INCLUDE_DIRS}
+    azr3
+)
+target_link_libraries(azr3_lv2_ui PRIVATE
+    PkgConfig::GTKMM
+    pthread
+)
+add_custom_command(TARGET azr3_lv2_ui POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+        $<TARGET_FILE:azr3_lv2_ui>
+        ${CMAKE_BINARY_DIR}/azr3.lv2/$<TARGET_FILE_NAME:azr3_lv2_ui>
+    COMMENT "Copying LV2 UI plugin into bundle directory"
+)
+install(TARGETS azr3_lv2_ui LIBRARY
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/lv2/azr3.lv2
+)

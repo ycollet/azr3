@@ -20,15 +20,17 @@ PLUGIN_URI = "http://ll-plugins.nongnu.org/lv2/azr3"
 SYMBOLS = [
     "mono", "click", "bender", "shape", "perc", "percvol", "percfade",
     "vol1", "vol2", "vol3", "master",
+    "s1_perc",
     "s1_db1", "s1_db2", "s1_db3", "s1_db4", "s1_db5",
     "s1_db6", "s1_db7", "s1_db8", "s1_db9",
-    "s1_perc", "s1_vibrato", "s1_vmix", "s1_vstrength",
-    "s2_perc", "s2_vibrato", "s2_vmix", "s2_vstrength",
+    "s1_vibrato", "s1_vstrength", "s1_vmix",
+    "s2_perc",
     "s2_db1", "s2_db2", "s2_db3", "s2_db4", "s2_db5",
     "s2_db6", "s2_db7", "s2_db8", "s2_db9",
-    "s3_perc", "s3_vibrato", "s3_vmix", "s3_vstrength",
+    "s2_vibrato", "s2_vstrength", "s2_vmix",
+    "s3_perc",
     "s3_db1", "s3_db2", "s3_db3", "s3_db4", "s3_db5",
-    "s3_db6", "s3_db7", "s3_db8", "s3_db9",
+    "mrvalve", "drive", "od_set", "tone", "mix", "speakers", "speed",
     "l_slow", "l_fast", "u_slow", "u_fast",
     "belt", "spread", "complex", "pedalspeed", "splitpoint", "sustain",
     "s1_sustain", "s2_sustain", "s3_sustain",
@@ -66,11 +68,20 @@ def write_manifest(path, plugin_uri, lib_suffix, presets):
         f.write('@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .\n')
         f.write('@prefix pset: <http://lv2plug.in/ns/ext/presets#> .\n')
         f.write('@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n')
+        f.write('@prefix ui:   <http://lv2plug.in/ns/extensions/ui#> .\n')
         f.write('\n')
 
         f.write(f'<{plugin_uri}>\n')
         f.write( '    a lv2:Plugin ;\n')
         f.write(f'    lv2:binary <azr3{lib_suffix}> ;\n')
+        f.write( '    rdfs:seeAlso <azr3.ttl> .\n')
+        f.write('\n')
+
+        # UI binary entry
+        ui_lib = f'azr3_ui{lib_suffix}'
+        f.write(f'<{plugin_uri}#ui>\n')
+        f.write( '    a ui:Gtk4UI ;\n')
+        f.write(f'    ui:binary <{ui_lib}> ;\n')
         f.write( '    rdfs:seeAlso <azr3.ttl> .\n')
         f.write('\n')
 
