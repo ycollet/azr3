@@ -151,12 +151,28 @@ target_include_directories(azr3_lv2 PRIVATE
 
 target_link_libraries(azr3_lv2 PRIVATE pthread)
 
-# Configure manifest.ttl with the platform-specific library suffix
+# Generate manifest.ttl and presets.ttl from the factory preset file
+find_program(Python3_EXECUTABLE NAMES python3 python REQUIRED)
 set(LIB_SUFFIX "${CMAKE_SHARED_LIBRARY_SUFFIX}")
-configure_file(
-    azr3.lv2/manifest.ttl.in
-    ${CMAKE_BINARY_DIR}/azr3.lv2/manifest.ttl
-    @ONLY
+add_custom_command(
+    OUTPUT
+        ${CMAKE_BINARY_DIR}/azr3.lv2/manifest.ttl
+        ${CMAKE_BINARY_DIR}/azr3.lv2/presets.ttl
+    COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_SOURCE_DIR}/lv2/gen_presets.py
+        --presets    ${CMAKE_SOURCE_DIR}/azr3/presets
+        --lib-suffix ${LIB_SUFFIX}
+        --manifest   ${CMAKE_BINARY_DIR}/azr3.lv2/manifest.ttl
+        --presets-ttl ${CMAKE_BINARY_DIR}/azr3.lv2/presets.ttl
+    DEPENDS
+        ${CMAKE_SOURCE_DIR}/lv2/gen_presets.py
+        ${CMAKE_SOURCE_DIR}/azr3/presets
+    COMMENT "Generating LV2 manifest and presets TTL"
+)
+add_custom_target(azr3_ttl ALL
+    DEPENDS
+        ${CMAKE_BINARY_DIR}/azr3.lv2/manifest.ttl
+        ${CMAKE_BINARY_DIR}/azr3.lv2/presets.ttl
 )
 
 # Copy azr3.ttl into the build tree bundle directory
@@ -181,5 +197,6 @@ install(TARGETS azr3_lv2 LIBRARY
 install(FILES
     ${CMAKE_BINARY_DIR}/azr3.lv2/manifest.ttl
     ${CMAKE_BINARY_DIR}/azr3.lv2/azr3.ttl
+    ${CMAKE_BINARY_DIR}/azr3.lv2/presets.ttl
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/lv2/azr3.lv2
 )
