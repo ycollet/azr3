@@ -609,5 +609,4 @@
 
 <http://ll-plugins.nongnu.org/lv2/azr3#ui>
     a ui:Gtk4UI ;
-    lv2:optionalFeature ui:idleInterface ;
     lv2:extensionData ui:idleInterface .

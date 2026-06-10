@@ -2,6 +2,8 @@
     AZR-3 LV2 UI — Gtk4UI wrapper around AZR3GUI
 ****************************************************************************/
 
+#include <cstring>
+
 #include <lv2/ui/ui.h>
 #include <gtkmm.h>
 
@@ -58,7 +60,18 @@ static void ui_port_event(LV2UI_Handle handle, uint32_t port_index,
         self->gui->set_control(port_index, *static_cast<const float*>(buffer));
 }
 
-static const void* ui_extension_data(const char* /*uri*/) { return nullptr; }
+static int ui_idle(LV2UI_Handle /*handle*/) {
+    while (g_main_context_iteration(nullptr, FALSE)) {}
+    return 0;
+}
+
+static const LV2UI_Idle_Interface ui_idle_iface = { ui_idle };
+
+static const void* ui_extension_data(const char* uri) {
+    if (!strcmp(uri, LV2_UI__idleInterface))
+        return &ui_idle_iface;
+    return nullptr;
+}
 
 static const LV2UI_Descriptor ui_descriptor = {
     AZR3_UI_URI,
