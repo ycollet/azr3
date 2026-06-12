@@ -106,8 +106,11 @@ struct AZR3ExtUI {
     LV2UI_Controller     controller;
 };
 
-static void ext_run(LV2ExternalUIWidget* w) {
-    while (g_main_context_iteration(nullptr, FALSE)) {}
+static void ext_run(LV2ExternalUIWidget* /*w*/) {
+    // Qt hosts (Carla, QTractor) already run the GLib main loop via
+    // QEventDispatcherGlib.  Calling g_main_context_iteration from within
+    // a GLib dispatch callback causes recursive GTK rendering and a Pango
+    // segfault.  GTK events are processed by the host's event loop — noop.
 }
 
 static void ext_show(LV2ExternalUIWidget* w) {
@@ -176,9 +179,8 @@ static void ext_port_event(LV2UI_Handle handle, uint32_t port_index,
         self->gui->set_control(port_index, *static_cast<const float*>(buffer));
 }
 
-static int ext_idle(LV2UI_Handle handle) {
-    ext_run(&reinterpret_cast<AZR3ExtUI*>(handle)->widget);
-    return 0;
+static int ext_idle(LV2UI_Handle /*handle*/) {
+    return 0;  // host's GLib loop drives GTK; nothing to do here
 }
 
 static const LV2UI_Idle_Interface ext_idle_iface = { ext_idle };
