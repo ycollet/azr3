@@ -65,10 +65,11 @@ def parse_presets(path):
 
 def write_manifest(path, plugin_uri, lib_suffix, presets):
     with open(path, 'w') as f:
-        f.write('@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .\n')
-        f.write('@prefix pset: <http://lv2plug.in/ns/ext/presets#> .\n')
-        f.write('@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n')
-        f.write('@prefix ui:   <http://lv2plug.in/ns/extensions/ui#> .\n')
+        f.write('@prefix extui: <http://kxstudio.sf.net/ns/lv2ext/external-ui#> .\n')
+        f.write('@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .\n')
+        f.write('@prefix pset:  <http://lv2plug.in/ns/ext/presets#> .\n')
+        f.write('@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .\n')
+        f.write('@prefix ui:    <http://lv2plug.in/ns/extensions/ui#> .\n')
         f.write('\n')
 
         f.write(f'<{plugin_uri}>\n')
@@ -77,10 +78,17 @@ def write_manifest(path, plugin_uri, lib_suffix, presets):
         f.write( '    rdfs:seeAlso <azr3.ttl> .\n')
         f.write('\n')
 
-        # UI binary entry
+        # Gtk4UI binary entry (for hosts with native Gtk4 support)
         ui_lib = f'azr3_ui{lib_suffix}'
         f.write(f'<{plugin_uri}#ui>\n')
         f.write( '    a ui:Gtk4UI ;\n')
+        f.write(f'    ui:binary <{ui_lib}> ;\n')
+        f.write( '    rdfs:seeAlso <azr3.ttl> .\n')
+        f.write('\n')
+
+        # ExternalUI binary entry (standalone window, supported by Carla/QTractor)
+        f.write(f'<{plugin_uri}#ui_ext>\n')
+        f.write( '    a extui:Widget ;\n')
         f.write(f'    ui:binary <{ui_lib}> ;\n')
         f.write( '    rdfs:seeAlso <azr3.ttl> .\n')
         f.write('\n')

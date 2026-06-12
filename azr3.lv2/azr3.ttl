@@ -1,5 +1,6 @@
 @prefix atom:  <http://lv2plug.in/ns/ext/atom#> .
 @prefix doap:  <http://usefulinc.com/ns/doap#> .
+@prefix extui: <http://kxstudio.sf.net/ns/lv2ext/external-ui#> .
 @prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
 @prefix midi:  <http://lv2plug.in/ns/ext/midi#> .
 @prefix pg:    <http://lv2plug.in/ns/ext/port-groups#> .
@@ -14,7 +15,8 @@
 
     lv2:requiredFeature urid:map ;
 
-    ui:ui <http://ll-plugins.nongnu.org/lv2/azr3#ui> ;
+    ui:ui <http://ll-plugins.nongnu.org/lv2/azr3#ui>,
+          <http://ll-plugins.nongnu.org/lv2/azr3#ui_ext> ;
 
     doap:name "AZR-3" ;
 
@@ -609,4 +611,8 @@
 
 <http://ll-plugins.nongnu.org/lv2/azr3#ui>
     a ui:Gtk4UI ;
+    lv2:extensionData ui:idleInterface .
+
+<http://ll-plugins.nongnu.org/lv2/azr3#ui_ext>
+    a extui:Widget ;
     lv2:extensionData ui:idleInterface .
