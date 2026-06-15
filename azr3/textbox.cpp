@@ -19,6 +19,8 @@
 
 ****************************************************************************/
 
+#include <pango/pangocairo.h>
+
 #include "textbox.hpp"
 
 
@@ -60,7 +62,10 @@ void Textbox::on_draw(const Cairo::RefPtr<Cairo::Context>& cr, int width, int he
   // Yellow text colour to match original (65535, 65535, 50000 in 16-bit = ~1.0, 1.0, 0.76)
   cr->set_source_rgb(1.0, 1.0, 0.76);
 
-  auto layout = Pango::Layout::create(get_pango_context());
+  // pango_cairo_create_layout derives the Pango context from the Cairo
+  // context directly, avoiding get_pango_context() which returns a null
+  // PangoContext* when GTK4 runs inside a Qt/Wayland host (e.g. Carla).
+  auto layout = Glib::wrap(pango_cairo_create_layout(cr->cobj()), false);
   Pango::FontDescription fd("courier,monaco,monospace bold");
   pango_font_description_set_absolute_size(fd.gobj(), 10 * PANGO_SCALE);
   layout->set_font_description(fd);
