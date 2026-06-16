@@ -13,6 +13,19 @@
 #define AZR3_UI_URI     AZR3_URI "#ui"
 #define AZR3_UI_EXT_URI AZR3_URI "#ui_ext"
 
+// gtk_init() alone only initialises the GTK C library.  Gtk::init() also
+// registers the gtkmm C++ type-wrapper table (wrap_func_table) that
+// Glib::wrap() requires to convert GObject* pointers into C++ objects.
+// Without it every Glib::wrap<GdkPixbuf>() / Glib::wrap<PangoLayout>()
+// call fails with "wrap_func_table != nullptr" and images never load.
+static void ensure_gtkmm_init() {
+    static bool done = false;
+    if (!done) {
+        Gtk::init();
+        done = true;
+    }
+}
+
 // ─── Gtk4UI (embedded widget, for hosts with native Gtk4 support) ───────────
 
 struct AZR3UI {
@@ -30,8 +43,7 @@ static LV2UI_Handle ui_instantiate(
     LV2UI_Widget*             widget,
     const LV2_Feature* const* /*features*/)
 {
-    if (!gtk_is_initialized())
-        gtk_init();
+    ensure_gtkmm_init();
 
     AZR3UI* self    = new AZR3UI;
     self->write_fn   = write_function;
@@ -130,8 +142,7 @@ static LV2UI_Handle ext_instantiate(
     LV2UI_Widget*             widget,
     const LV2_Feature* const* /*features*/)
 {
-    if (!gtk_is_initialized())
-        gtk_init();
+    ensure_gtkmm_init();
 
     AZR3ExtUI* self   = new AZR3ExtUI;
     self->widget.run  = ext_run;
