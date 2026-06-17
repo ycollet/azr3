@@ -13,16 +13,27 @@
 #define AZR3_UI_URI     AZR3_URI "#ui"
 #define AZR3_UI_EXT_URI AZR3_URI "#ui_ext"
 
-// gtk_init() alone only initialises the GTK C library.  Gtk::init() also
-// registers the gtkmm C++ type-wrapper table (wrap_func_table) that
-// Glib::wrap() requires to convert GObject* pointers into C++ objects.
-// Without it every Glib::wrap<GdkPixbuf>() / Glib::wrap<PangoLayout>()
-// call fails with "wrap_func_table != nullptr" and images never load.
+// gtk_init() alone initialises the GTK C library but does NOT register the
+// gtkmm C++ type-wrapper table (wrap_func_table) used by Glib::wrap().
+// Without that table every Glib::wrap<GdkPixbuf>() call fails with
+// "wrap_func_table != nullptr" and images never load.
+//
+// Gtk::init() (the C++ free function) was not yet in the public API of the
+// gtkmm version shipped with Fedora 44.  Instead we create a
+// Gtk::Application — without ever calling run() — which triggers the full
+// gtkmm/gdkmm/pangomm C++ type registration as a side-effect of
+// constructing the application object.
 static void ensure_gtkmm_init() {
     static bool done = false;
     if (!done) {
-        Gtk::init();
         done = true;
+        if (!gtk_is_initialized())
+            gtk_init();
+        // Stored statically so it stays alive for the process lifetime.
+        // NON_UNIQUE prevents D-Bus primary-instance registration.
+        static auto s_app = Gtk::Application::create(
+            "org.azr3.lv2ui",
+            static_cast<Gio::Application::Flags>(G_APPLICATION_NON_UNIQUE));
     }
 }
 
