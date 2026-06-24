@@ -55,37 +55,37 @@ void Textbox::set_string(unsigned line, const std::string& str) {
 
 
 void Textbox::on_draw(const Cairo::RefPtr<Cairo::Context>& cr, int width, int height) {
-  // Draw background (transparent/black)
   cr->set_source_rgb(0, 0, 0);
   cr->paint();
-
-  // Yellow text colour to match original (65535, 65535, 50000 in 16-bit = ~1.0, 1.0, 0.76)
   cr->set_source_rgb(1.0, 1.0, 0.76);
 
-  // pango_cairo_create_layout derives the Pango context from the Cairo
-  // context directly, avoiding get_pango_context() which returns a null
-  // PangoContext* when GTK4 runs inside a Qt/Wayland host (e.g. Carla).
-  // Guard against null cairo_t* (can happen during widget destruction when
-  // the frame clock fires one last paint after the window is deleted).
   auto* cairo_ctx = cr->cobj();
   if (!cairo_ctx) return;
 
-  auto layout = Glib::wrap(pango_cairo_create_layout(cairo_ctx), false);
+  // Create the Pango layout once; on subsequent draws just sync it to the
+  // current Cairo context (pango_cairo_update_layout is much cheaper than
+  // allocating a new layout each frame).
+  if (!m_layout) {
+    m_layout = Glib::wrap(pango_cairo_create_layout(cairo_ctx), false);
+    if (m_layout) {
+      Pango::FontDescription fd("courier,monaco,monospace bold");
+      pango_font_description_set_absolute_size(fd.gobj(), 10 * PANGO_SCALE);
+      m_layout->set_font_description(fd);
+    }
+  } else {
+    pango_cairo_update_layout(cairo_ctx, m_layout->gobj());
+  }
 
   int line_height = m_height / (int)m_strings.size();
 
-  if (layout) {
-    Pango::FontDescription fd("courier,monaco,monospace bold");
-    pango_font_description_set_absolute_size(fd.gobj(), 10 * PANGO_SCALE);
-    layout->set_font_description(fd);
+  if (m_layout) {
     for (unsigned i = 0; i < m_strings.size(); ++i) {
-      layout->set_text(m_strings[i]);
+      m_layout->set_text(m_strings[i]);
       cr->move_to(0, i * line_height);
-      layout->show_in_cairo_context(cr);
+      m_layout->show_in_cairo_context(cr);
     }
   } else {
-    // Fallback: Cairo toy font API when Pango is unavailable (e.g. GTK4
-    // inside a Qt/Wayland host where Pango font map init is incomplete).
+    // Fallback: Cairo toy font when Pango layout creation failed.
     cr->set_font_size(9.0);
     for (unsigned i = 0; i < m_strings.size(); ++i) {
       cr->move_to(2, (i + 1) * line_height - 2);

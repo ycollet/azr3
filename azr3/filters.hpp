@@ -82,12 +82,9 @@ public:
   }
   
   inline float clock(float input) {
-    if(input<.00000001f && input>-.00000001f)	// prevent Pentium FPU Normalizing
-      return(0);
-    
-    y=-a1*input + zm1;
-    zm1=y*a1+input;
-    return(y);
+    y = -a1 * input + zm1;
+    zm1 = y * a1 + input;
+    return y;
   }
 private:
   float a1,zm1,my_delay,y;
@@ -107,12 +104,7 @@ filt1::filt1()
 
 
 void filt1::clock(float input) {
-  float in;
-  in = DENORMALIZE(input);
-  m_l = DENORMALIZE(m_l);
-  m_b = DENORMALIZE(m_b);
-  
-  m_h = in - m_l - q * m_b;
+  m_h = input - m_l - q * m_b;
   m_b += m_f * m_h;
   m_l += m_f * m_b;
 }
@@ -155,15 +147,9 @@ filt_lp::filt_lp()
 
 
 float filt_lp::clock(float input) {
-  float in;
-  in = DENORMALIZE(input);
-  m_l = DENORMALIZE(m_l);
-  m_b = DENORMALIZE(m_b);
-  
-  m_h = in - m_l - q * m_b;
+  m_h = input - m_l - q * m_b;
   m_b += m_f * m_h;
   m_l += m_f * m_b;
-  
   return m_l;
 }
 

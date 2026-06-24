@@ -49,6 +49,7 @@ protected:
   int m_width;
   int m_height;
   std::vector<std::string> m_strings;
+  Glib::RefPtr<Pango::Layout> m_layout;
 
 };
 

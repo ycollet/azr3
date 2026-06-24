@@ -76,9 +76,13 @@ static LV2_Handle instantiate(const LV2_Descriptor*     /*descriptor*/,
 
 static void connect_port(LV2_Handle instance, uint32_t port, void* data) {
   AZR3Plugin* self = static_cast<AZR3Plugin*>(instance);
-  if (port <= PORT_CTRL_LAST)
+  if (port <= PORT_CTRL_LAST) {
     self->controls[port] = static_cast<float*>(data);
-  else if (port == PORT_MIDI_IN)
+    // Forward immediately so run() doesn't need to loop over all 63 ports.
+    // Audio/MIDI ports are re-connected each run() because their buffer
+    // addresses can change every cycle; control port pointers do not.
+    self->engine->connect_port(port, static_cast<float*>(data));
+  } else if (port == PORT_MIDI_IN)
     self->midi_in = static_cast<const LV2_Atom_Sequence*>(data);
   else if (port == PORT_LEFT)
     self->left = static_cast<float*>(data);
@@ -99,11 +103,6 @@ static void run(LV2_Handle instance, uint32_t n_samples) {
   // Audio output ports are required — bail if the host hasn't connected them yet
   if (!self->left || !self->right)
     return;
-
-  // Connect control ports
-  for (uint32_t i = 0; i <= PORT_CTRL_LAST; ++i)
-    if (self->controls[i])
-      eng->connect_port(i, self->controls[i]);
 
   // Convert LV2 atom MIDI events into LV2MidiBuffer
   LV2MidiBuffer& mb = self->midi_buf;
